@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toán 7 - Vận dụng Biến Cố</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Hiệu ứng mượt mà cho các card câu hỏi */
+        .question-card { transition: all 0.3s ease; }
+        .question-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); }
+        
+        /* Custom Scrollbar cho phần câu hỏi */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .radio-custom:checked + div {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+        
+        /* Hiệu ứng rung khi chọn sai */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+        .animate-shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        
+        /* Style cho đáp án đã chọn sai */
+        .option-wrong {
+            opacity: 0.5;
+            background-color: #fff1f2 !important;
+            border-color: #fda4af !important;
+            color: #f43f5e !important;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex flex-col text-slate-800 selection:bg-blue-200">
+
+    <header class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-xl sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col md:flex-row justify-between items-center gap-4">
+            <h1 class="text-xl md:text-2xl font-extrabold flex items-center tracking-tight">
+                <i class="fa-solid fa-gamepad mr-3 text-emerald-400"></i> Toán 7: Luyện Tập Biến Cố
+            </h1>
+            
+            <div class="flex items-center space-x-6 bg-white/10 backdrop-blur-md px-6 py-2 rounded-full border border-white/20 shadow-inner">
+                <div class="flex items-center text-emerald-300">
+                    <i class="fa-solid fa-trophy mr-2 text-lg"></i> Điểm: <span id="ui-score" class="ml-1 text-xl font-black">0</span><span class="text-sm font-normal text-slate-300">/200</span>
+                </div>
+                <div class="w-px h-6 bg-white/30"></div>
+                <div class="flex items-center text-rose-300">
+                    <i class="fa-solid fa-clock mr-2 text-lg"></i> Thời gian: <span id="ui-timer" class="ml-1 text-xl font-mono font-bold tracking-wider">00:00</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="toast" class="fixed top-20 right-4 md:right-8 text-white px-6 py-4 rounded-xl shadow-2xl transform -translate-y-4 opacity-0 transition-all duration-300 z-50 font-bold flex items-center pointer-events-none bg-slate-800 border border-slate-700">
+        <i class="fa-solid fa-bell mr-3 text-xl" id="toast-icon"></i> 
+        <span id="toast-msg">Thông báo</span>
+    </div>
+
+    <main class="flex-grow max-w-5xl mx-auto px-4 py-8 w-full">
+        
+        <!-- TRẠM 1: LÝ THUYẾT (KHÔNG TÍNH GIỜ) -->
+        <section id="tab-theory" class="tab-content active">
+            <div class="bg-white rounded-3xl shadow-lg border border-slate-200 overflow-hidden">
+                <div class="bg-blue-50 px-8 py-6 border-b border-blue-100 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-black text-blue-800"><i class="fa-solid fa-book-open-reader mr-2"></i> Trạm 1: Ghi Nhớ Kiến Thức</h2>
+                        <p class="text-blue-600 mt-1 font-medium">Đọc kĩ lý thuyết trước khi bắt đầu thử thách (Thời gian đang dừng).</p>
+                        <div class="mt-3 inline-block bg-amber-100 border border-amber-300 text-amber-800 px-4 py-2 rounded-lg text-sm font-bold shadow-sm">
+                            <i class="fa-solid fa-pen-to-square mr-1"></i> Yêu cầu bắt buộc: Đọc kĩ và ghi chép các kiến thức lý thuyết dưới đây vào vở (tập).
+                        </div>
+                    </div>
+                    <div class="hidden md:flex w-16 h-16 bg-blue-100 rounded-full items-center justify-center text-blue-600 text-2xl">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                </div>
+                
+                <div class="p-8">
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <div class="bg-emerald-50 rounded-2xl p-6 border border-emerald-100 relative overflow-hidden">
+                            <div class="absolute -right-4 -bottom-4 text-emerald-100 text-7xl"><i class="fa-solid fa-check-double"></i></div>
+                            <div class="relative z-10">
+                                <span class="inline-block px-3 py-1 bg-emerald-200 text-emerald-800 text-xs font-bold rounded-full mb-3 tracking-wide uppercase">Xác suất 100%</span>
+                                <h3 class="text-xl font-bold text-emerald-900 mb-2">Biến Cố Chắc Chắn</h3>
+                                <p class="text-emerald-700 text-sm leading-relaxed">Là sự kiện <strong>chắc chắn sẽ xảy ra</strong> trong một điều kiện, hoàn cảnh cụ thể. Ta không cần phải đoán vì biết chắc kết quả.</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-rose-50 rounded-2xl p-6 border border-rose-100 relative overflow-hidden">
+                            <div class="absolute -right-4 -bottom-4 text-rose-100 text-7xl"><i class="fa-solid fa-ban"></i></div>
+                            <div class="relative z-10">
+                                <span class="inline-block px-3 py-1 bg-rose-200 text-rose-800 text-xs font-bold rounded-full mb-3 tracking-wide uppercase">Xác suất 0%</span>
+                                <h3 class="text-xl font-bold text-rose-900 mb-2">Biến Cố Không Thể</h3>
+                                <p class="text-rose-700 text-sm leading-relaxed">Là sự kiện <strong>chắc chắn KHÔNG BAO GIỜ xảy ra</strong> dù trong bất kì tình huống nào ở điều kiện đã cho.</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-amber-50 rounded-2xl p-6 border border-amber-100 relative overflow-hidden">
+                            <div class="absolute -right-4 -bottom-4 text-amber-100 text-7xl"><i class="fa-solid fa-dice"></i></div>
+                            <div class="relative z-10">
+                                <span class="inline-block px-3 py-1 bg-amber-200 text-amber-800 text-xs font-bold rounded-full mb-3 tracking-wide uppercase">Xác suất 0% < P < 100%</span>
+                                <h3 class="text-xl font-bold text-amber-900 mb-2">Biến Cố Ngẫu Nhiên</h3>
+                                <p class="text-amber-700 text-sm leading-relaxed">Là sự kiện <strong>có thể xảy ra hoặc không xảy ra</strong>. Kết quả phụ thuộc vào sự may rủi, ngẫu nhiên.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-10 bg-slate-50 p-6 rounded-2xl border border-slate-200 text-center">
+                        <h4 class="text-lg font-bold text-slate-700 mb-2">Sẵn sàng thử thách?</h4>
+                        <div class="text-slate-600 mb-6 space-y-2 text-left md:text-center inline-block">
+                            <p>Sau khi đã ghi chép bài đầy đủ, em hãy chuyển sang làm bài tập vận dụng.</p>
+                            <p><strong>Nhiệm vụ:</strong> Hoàn thành 20 câu trắc nghiệm. <em>(Chọn đúng được +10đ, chọn sai bị trừ 5đ và phải chọn lại cho đến khi đúng)</em>.</p>
+                        </div>
+                        <br>
+                        <button onclick="startGame()" class="inline-flex items-center justify-center px-8 py-4 bg-blue-600 text-white font-bold text-lg rounded-xl hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/30 transition-all transform hover:-translate-y-1">
+                            <i class="fa-solid fa-rocket mr-2"></i> Bắt đầu tính giờ & Làm bài
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRẠM 2: VẬN DỤNG (CÓ TÍNH GIỜ) -->
+        <section id="tab-game" class="tab-content">
+            <div class="bg-white rounded-3xl shadow-lg border border-slate-200 overflow-hidden">
+                <div class="bg-indigo-50 px-8 py-4 border-b border-indigo-100 flex justify-between items-center sticky top-0 z-30">
+                    <h2 class="text-xl font-bold text-indigo-800">
+                        <i class="fa-solid fa-list-check mr-2"></i> Trắc nghiệm: 20 Câu hỏi
+                    </h2>
+                    <div class="text-sm font-medium text-indigo-600 bg-indigo-100 px-3 py-1 rounded-full">
+                        Đang tính giờ...
+                    </div>
+                </div>
+
+                <div class="p-4 md:p-8 bg-slate-50">
+                    <div id="questions-container" class="space-y-4">
+                        <!-- JS sẽ đổ 20 câu hỏi vào đây -->
+                    </div>
+
+                    <div class="mt-8 text-center border-t border-slate-200 pt-8">
+                        <button onclick="submitGame()" class="inline-flex items-center justify-center px-10 py-4 bg-emerald-600 text-white font-black text-xl rounded-2xl hover:bg-emerald-700 shadow-lg shadow-emerald-500/30 transition-all transform hover:-translate-y-1 w-full md:w-auto">
+                            <i class="fa-solid fa-flag-checkered mr-2"></i> XEM BÁO CÁO KẾT QUẢ
+                        </button>
+                        <p class="mt-3 text-sm text-slate-500 font-medium"><i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1"></i> Lưu ý: Em phải tìm ra đáp án đúng cho cả 20 câu mới có thể xem kết quả.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRẠM 3: KẾT QUẢ -->
+        <section id="tab-result" class="tab-content">
+            <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden max-w-2xl mx-auto text-center">
+                <div id="result-header" class="bg-gradient-to-r from-emerald-400 to-teal-500 px-8 py-10 text-white">
+                    <div class="text-6xl mb-4"><i class="fa-solid fa-medal"></i></div>
+                    <h2 class="text-3xl font-black">BÁO CÁO KẾT QUẢ</h2>
+                    <p class="text-emerald-50 mt-2 font-medium">Hành trình phân loại biến cố của em đã hoàn tất!</p>
+                </div>
+                
+                <div class="p-8">
+                    <div class="flex flex-col md:flex-row gap-6 justify-center mb-8">
+                        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 w-full md:w-1/2">
+                            <div class="text-slate-500 font-semibold mb-1 text-sm uppercase tracking-wider">Tổng điểm</div>
+                            <div class="text-5xl font-black text-blue-600 mb-1"><span id="final-score">0</span></div>
+                            <div class="text-slate-400 text-sm font-medium">/ 200 điểm</div>
+                        </div>
+                        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 w-full md:w-1/2">
+                            <div class="text-slate-500 font-semibold mb-1 text-sm uppercase tracking-wider">Thời gian hoàn thành</div>
+                            <div class="text-4xl font-black text-rose-500 mb-2 mt-2"><span id="final-time">00:00</span></div>
+                            <div class="text-slate-400 text-sm font-medium">Tốc độ là lợi thế!</div>
+                        </div>
+                    </div>
+
+                    <div id="result-message" class="text-lg text-slate-700 font-medium mb-8 p-4 rounded-xl">
+                        <!-- Lời nhận xét -->
+                    </div>
+
+                    <button onclick="resetApp()" class="px-6 py-3 bg-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-300 transition-colors">
+                        <i class="fa-solid fa-rotate-right mr-2"></i> Làm lại từ đầu
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- DỮ LIỆU CÂU HỎI ---
+        // 0: Chắc chắn, 1: Không thể, 2: Ngẫu nhiên
+        const questionData = [
+            { text: "Gieo một con xúc xắc 6 mặt, nhận được mặt 7 chấm.", ans: 1 },
+            { text: "Gieo một con xúc xắc 6 mặt, nhận được số chấm nhỏ hơn 7.", ans: 0 },
+            { text: "Gieo một con xúc xắc 6 mặt, nhận được số chấm là số chẵn.", ans: 2 },
+            { text: "Tung một đồng xu, đồng xu rơi xuống hiện mặt Sấp.", ans: 2 },
+            { text: "Rút một lá bài từ bộ bài 52 lá chuẩn, rút được lá có số 15.", ans: 1 },
+            { text: "Rút một lá bài từ bộ bài 52 lá chuẩn, rút được lá có màu đỏ.", ans: 2 },
+            { text: "Rút một lá bài từ bộ bài 52 lá chuẩn, rút được lá Át (A) bích.", ans: 2 },
+            { text: "Ngày mai, Mặt Trời sẽ mọc ở hướng Đông.", ans: 0 },
+            { text: "Tháng 2 dương lịch của năm sau có 32 ngày.", ans: 1 },
+            { text: "Chọn 1 quả bóng từ hộp chỉ chứa toàn bóng đỏ, lấy được quả bóng màu đỏ.", ans: 0 },
+            { text: "Chọn 1 quả bóng từ hộp chỉ chứa toàn bóng đỏ, lấy được quả bóng màu xanh.", ans: 1 },
+            { text: "Tổng số đo 3 góc trong một tam giác phẳng bất kì bằng 180 độ.", ans: 0 },
+            { text: "Một tuần lễ có 8 ngày.", ans: 1 },
+            { text: "Hôm nay là Thứ Hai, ngày mai chắc chắn là Thứ Ba.", ans: 0 },
+            { text: "Nhiệt độ đóng băng của nước tinh khiết ở điều kiện chuẩn là 0 độ C.", ans: 0 },
+            { text: "Nhắm mắt bốc ngẫu nhiên 1 số tự nhiên từ 1 đến 10, bốc được số chia hết cho 2.", ans: 2 },
+            { text: "Quay vòng quay chỉ có 4 màu (Xanh, Đỏ, Tím, Vàng), kim dừng lại chỉ vào màu Đen.", ans: 1 },
+            { text: "Mua 1 tờ vé số kiến thiết và trúng giải độc đắc.", ans: 2 },
+            { text: "Lấy ngẫu nhiên 1 chữ cái trong từ 'TOÁN', lấy được chữ 'A'.", ans: 2 },
+            { text: "Hai đường thẳng song song với nhau thì cắt nhau tại đúng 1 điểm.", ans: 1 }
+        ];
+
+        const optionsMap = [
+            { id: 0, text: "Chắc chắn", color: "text-emerald-600", bg: "bg-emerald-50", border: "border-emerald-200" },
+            { id: 1, text: "Không thể", color: "text-rose-600", bg: "bg-rose-50", border: "border-rose-200" },
+            { id: 2, text: "Ngẫu nhiên", color: "text-amber-600", bg: "bg-amber-50", border: "border-amber-200" }
+        ];
+
+        // --- TRẠNG THÁI ỨNG DỤNG ---
+        let currentScore = 0;
+        let secondsElapsed = 0;
+        let timerInterval = null;
+        let isGameActive = false;
+        let questionsCompleted = new Array(20).fill(false);
+
+        // --- HÀM TIỆN ÍCH UI ---
+        function showToast(msg, type = 'warning') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').innerText = msg;
+            
+            // Xóa class cũ
+            toast.classList.remove('bg-slate-800', 'bg-emerald-600', 'bg-rose-600', 'bg-amber-500');
+            icon.className = 'fa-solid mr-3 text-xl ';
+
+            // Áp class mới
+            if(type === 'success') {
+                toast.classList.add('bg-emerald-600');
+                icon.classList.add('fa-check-circle');
+            } else if(type === 'error') {
+                toast.classList.add('bg-rose-600');
+                icon.classList.add('fa-triangle-exclamation');
+            } else {
+                toast.classList.add('bg-amber-500');
+                icon.classList.add('fa-circle-info');
+            }
+
+            toast.classList.remove('opacity-0', '-translate-y-4');
+            
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-4');
+            }, 3000);
+        }
+
+        function formatTime(totalSeconds) {
+            const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+            const s = (totalSeconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.getElementById(tabId).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- STREAMING_CHUNK:Các hàm Logic Game (Render, Timer, Chấm điểm) ---
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+
+            questionData.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.className = "question-card bg-white p-5 rounded-2xl border border-slate-200 shadow-sm";
+                card.id = `q-card-${index}`;
+
+                let html = `
+                    <div class="flex items-start gap-4">
+                        <div class="shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-black text-lg">
+                            ${index + 1}
+                        </div>
+                        <div class="flex-grow">
+                            <h3 class="text-lg font-semibold text-slate-800 mb-4 leading-relaxed">${q.text}</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                `;
+
+                optionsMap.forEach(opt => {
+                    html += `
+                        <label class="relative cursor-pointer group">
+                            <input type="radio" name="q-${index}" value="${opt.id}" class="peer sr-only radio-custom" onchange="checkAnswer(${index}, ${opt.id})">
+                            <div id="opt-ui-${index}-${opt.id}" class="px-4 py-3 rounded-xl border-2 border-slate-100 text-center font-medium text-slate-600 transition-all duration-200 hover:bg-slate-50 group-hover:border-slate-300">
+                                ${opt.text}
+                            </div>
+                        </label>
+                    `;
+                });
+
+                html += `
+                            </div>
+                            <!-- Khu vực hiển thị đáp án đúng/sai khi nộp bài -->
+                            <div id="feedback-${index}" class="mt-3 hidden text-sm font-bold rounded-lg px-4 py-2"></div>
+                        </div>
+                    </div>
+                `;
+
+                card.innerHTML = html;
+                container.appendChild(card);
+            });
+        }
+
+        function startGame() {
+            renderQuestions();
+            switchTab('tab-game');
+            
+            // Reset trạng thái
+            currentScore = 0;
+            questionsCompleted = new Array(questionData.length).fill(false);
+            document.getElementById('ui-score').innerText = currentScore;
+            
+            // Bắt đầu tính giờ
+            isGameActive = true;
+            secondsElapsed = 0;
+            document.getElementById('ui-timer').innerText = formatTime(secondsElapsed);
+            
+            if(timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                document.getElementById('ui-timer').innerText = formatTime(secondsElapsed);
+            }, 1000);
+
+            showToast("Bắt đầu tính giờ! Chúc em làm bài tốt.", "success");
+        }
+
+        function checkAnswer(qIndex, selectedId) {
+            if (!isGameActive || questionsCompleted[qIndex]) return;
+
+            const q = questionData[qIndex];
+            const feedbackEl = document.getElementById(`feedback-${qIndex}`);
+            const cardEl = document.getElementById(`q-card-${qIndex}`);
+            const optUi = document.getElementById(`opt-ui-${qIndex}-${selectedId}`);
+            const inputEl = document.querySelector(`input[name="q-${qIndex}"][value="${selectedId}"]`);
+
+            feedbackEl.classList.remove('hidden', 'bg-emerald-100', 'bg-rose-100');
+
+            if (selectedId === q.ans) {
+                // Trả lời đúng
+                questionsCompleted[qIndex] = true;
+                currentScore += 10;
+                
+                cardEl.classList.add('border-emerald-300', 'bg-emerald-50/30');
+                feedbackEl.innerHTML = `<i class="fa-solid fa-check text-emerald-600 mr-1"></i> <span class="text-emerald-700">Chính xác! (+10đ)</span>`;
+                feedbackEl.classList.add('bg-emerald-100');
+
+                // Vô hiệu hóa tất cả input của câu này để không chọn lại được nữa
+                document.querySelectorAll(`input[name="q-${qIndex}"]`).forEach(inp => inp.disabled = true);
+                
+            } else {
+                // Trả lời sai
+                currentScore -= 5;
+                if(currentScore < 0) currentScore = 0; // Không cho điểm âm
+
+                feedbackEl.innerHTML = `<i class="fa-solid fa-xmark text-rose-600 mr-1"></i> <span class="text-rose-700">Sai rồi! Bị trừ 5đ. Em hãy suy nghĩ và chọn lại nhé!</span>`;
+                feedbackEl.classList.add('bg-rose-100');
+
+                // Hiệu ứng rung và làm mờ đáp án sai
+                cardEl.classList.add('animate-shake');
+                setTimeout(() => cardEl.classList.remove('animate-shake'), 400);
+                
+                inputEl.disabled = true;
+                inputEl.checked = false;
+                optUi.classList.add('option-wrong');
+            }
+            
+            document.getElementById('ui-score').innerText = currentScore;
+        }
+
+        function submitGame() {
+            if(!isGameActive) return;
+
+            // Kiểm tra xem đã trả lời đúng TẤT CẢ các câu chưa
+            const remainingCount = questionsCompleted.filter(status => status === false).length;
+
+            if(remainingCount > 0) {
+                showToast(`Em còn ${remainingCount} câu chưa hoàn thành (chưa tìm ra đáp án đúng). Hãy tiếp tục nhé!`, "error");
+                return;
+            }
+
+            // Dừng tính giờ
+            clearInterval(timerInterval);
+            isGameActive = false;
+
+            // Hiện kết quả
+            showToast("Tuyệt vời! Đang tổng hợp kết quả...", "success");
+            
+            setTimeout(() => {
+                buildResultScreen();
+                switchTab('tab-result');
+            }, 1500);
+        }
+
+        // --- STREAMING_CHUNK:Hoàn thiện ứng dụng (Tổng kết & Reset) ---
+        function buildResultScreen() {
+            document.getElementById('final-score').innerText = currentScore;
+            document.getElementById('final-time').innerText = formatTime(secondsElapsed);
+
+            const msgEl = document.getElementById('result-message');
+            const headerEl = document.getElementById('result-header');
+
+            msgEl.className = 'text-lg font-bold mb-8 p-6 rounded-2xl border-2 ';
+            
+            if(currentScore === 200) {
+                headerEl.className = 'bg-gradient-to-r from-emerald-400 to-teal-500 px-8 py-10 text-white';
+                msgEl.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-700');
+                msgEl.innerHTML = `🏆 Quá đỉnh! Em đã đạt điểm tuyệt đối. Kiến thức về Biến Cố của em thật vững vàng!`;
+            } else if (currentScore >= 140) {
+                headerEl.className = 'bg-gradient-to-r from-blue-400 to-indigo-500 px-8 py-10 text-white';
+                msgEl.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-700');
+                msgEl.innerHTML = `👍 Rất tốt! Em đã nắm được cơ bản bài học. Hãy xem lại những câu sai để hoàn thiện nhé.`;
+            } else {
+                headerEl.className = 'bg-gradient-to-r from-amber-400 to-orange-500 px-8 py-10 text-white';
+                msgEl.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-700');
+                msgEl.innerHTML = `💪 Cố gắng lên! Em cần ôn tập lại kỹ hơn Lý thuyết ở Trạm 1 nhé.`;
+            }
+        }
+
+        function resetApp() {
+            currentScore = 0;
+            secondsElapsed = 0;
+            questionsCompleted = new Array(questionData.length).fill(false);
+            if(timerInterval) clearInterval(timerInterval);
+            
+            document.getElementById('ui-score').innerText = '0';
+            document.getElementById('ui-timer').innerText = '00:00';
+            
+            switchTab('tab-theory');
+        }
+
+        // Đảm bảo mở tab lý thuyết đầu tiên khi web load xong
+        window.onload = () => {
+            switchTab('tab-theory');
+        }
+    </script>
+</body>
+</html>
